@@ -651,7 +651,7 @@ function syncViewportSize() {
   const h = Math.max(1, viewportWrap.clientHeight);
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
-  renderer.setSize(w, h, false);
+  renderer.setSize(w, h, true);
 }
 const resizeObs = new ResizeObserver(() => syncViewportSize());
 resizeObs.observe(viewportWrap);
