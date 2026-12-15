@@ -1,0 +1,36 @@
+name: Build Kemo3D Portable EXE
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-windows-portable:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: './src-tauri -> target'
+
+      - name: Build Tauri v2 Portable EXE (no installer)
+        run: npx --yes @tauri-apps/cli@2 build --no-bundle
+
+      - name: Prepare Portable Package
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path release_portable
+          Copy-Item "src-tauri/target/release/kemo3d.exe" "release_portable/Kemo3D.exe"
+
+      - name: Upload Kemo3D Portable Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Kemo3D-Portable-Windows-x64
+          path: release_portable/Kemo3D.exe
