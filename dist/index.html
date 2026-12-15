@@ -1,0 +1,1331 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="sky">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kemo3D — 3D 模型与渲染工坊</title>
+  <style>
+    :root, [data-theme="sky"] {
+      color-scheme: light;
+      --bg: #f8fafd;
+      --surface: #ffffff;
+      --surface-variant: #eef3fb;
+      --surface-hover: #e3ecf8;
+      --outline: #d5dfee;
+      --text: #1b2230;
+      --text-muted: #5a667a;
+      --primary: #1a73e8;
+      --primary-container: #d3e3fd;
+      --on-primary-container: #041e49;
+      --canvas-bg: #edf2fa;
+      --grid-main: #b7c8e0;
+      --grid-sub: #d8e2f0;
+      --shadow: 0 2px 10px rgba(20, 40, 80, 0.06);
+      --danger: #d93025;
+      --success: #188038;
+    }
+    [data-theme="sage"] {
+      color-scheme: light;
+      --bg: #f6f9f6;
+      --surface: #ffffff;
+      --surface-variant: #eaf2ec;
+      --surface-hover: #dce9df;
+      --outline: #cfe0d4;
+      --text: #18261d;
+      --text-muted: #52685a;
+      --primary: #1e7e4f;
+      --primary-container: #cdebd9;
+      --on-primary-container: #082e1b;
+      --canvas-bg: #ebf3ed;
+      --grid-main: #afc8b7;
+      --grid-sub: #d3e4d8;
+      --shadow: 0 2px 10px rgba(20, 60, 35, 0.06);
+      --danger: #c5221f;
+      --success: #137333;
+    }
+    [data-theme="terracotta"] {
+      color-scheme: light;
+      --bg: #fcf8f5;
+      --surface: #ffffff;
+      --surface-variant: #f6ece6;
+      --surface-hover: #eedfd6;
+      --outline: #e4cfc3;
+      --text: #2c1e18;
+      --text-muted: #70584d;
+      --primary: #b8532a;
+      --primary-container: #fadcd0;
+      --on-primary-container: #3d1506;
+      --canvas-bg: #f6eee8;
+      --grid-main: #d4b9aa;
+      --grid-sub: #e9d9cf;
+      --shadow: 0 2px 10px rgba(80, 40, 20, 0.06);
+      --danger: #b3261e;
+      --success: #2e7d32;
+    }
+    [data-theme="night"] {
+      color-scheme: dark;
+      --bg: #111418;
+      --surface: #1a1f26;
+      --surface-variant: #242b35;
+      --surface-hover: #2d3643;
+      --outline: #323c4a;
+      --text: #e8eef7;
+      --text-muted: #98a6ba;
+      --primary: #8ab4f8;
+      --primary-container: #1f3b66;
+      --on-primary-container: #d3e3fd;
+      --canvas-bg: #131820;
+      --grid-main: #344154;
+      --grid-sub: #222b38;
+      --shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+      --danger: #f28b82;
+      --success: #81c995;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%; width: 100%; overflow: hidden;
+      font-family: "Google Sans", "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg); color: var(--text);
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+
+    /* Custom Scrollbar (Fixes bright scrollbar in dark mode on WebView2) */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--outline); border-radius: 99px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+    /* Layout */
+    .app { display: flex; flex-direction: column; height: 100vh; width: 100vw; }
+    .topbar {
+      height: 56px; flex-shrink: 0;
+      background: var(--surface); border-bottom: 1px solid var(--outline);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 16px; gap: 12px; z-index: 20;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 16px; letter-spacing: -0.2px; }
+    .brand-badge {
+      font-size: 11px; font-weight: 500; padding: 2px 8px; border-radius: 99px;
+      background: var(--primary-container); color: var(--on-primary-container);
+    }
+    .top-center { display: flex; align-items: center; gap: 6px; }
+    .top-right { display: flex; align-items: center; gap: 10px; }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      height: 34px; padding: 0 14px; border-radius: 99px;
+      border: 1px solid transparent; background: transparent;
+      color: var(--text); font-size: 13px; font-weight: 500; cursor: pointer;
+      transition: background 0.16s, border-color 0.16s, transform 0.1s;
+      white-space: nowrap;
+    }
+    .btn:hover { background: var(--surface-variant); }
+    .btn:active { transform: scale(0.98); }
+    .btn.tonal { background: var(--surface-variant); }
+    .btn.tonal:hover { background: var(--surface-hover); }
+    .btn.primary { background: var(--primary); color: #ffffff; }
+    [data-theme="night"] .btn.primary { color: #0a192f; }
+    .btn.primary:hover { filter: brightness(1.06); }
+    .btn.active { background: var(--primary-container); color: var(--on-primary-container); }
+    .btn.icon-only { width: 34px; padding: 0; }
+
+    .theme-dots {
+      display: flex; align-items: center; gap: 6px;
+      padding: 4px 8px; border-radius: 99px; background: var(--surface-variant);
+    }
+    .dot {
+      width: 18px; height: 18px; border-radius: 50%; border: 2px solid transparent;
+      cursor: pointer; transition: transform 0.15s, border-color 0.15s;
+    }
+    .dot:hover { transform: scale(1.12); }
+    .dot.active { border-color: var(--text); transform: scale(1.12); }
+
+    .workspace { flex: 1; display: flex; min-height: 0; position: relative; overflow: hidden; }
+
+    /* Sidebars */
+    .sidebar {
+      width: 300px; flex-shrink: 0; background: var(--surface);
+      display: flex; flex-direction: column; min-height: 0;
+      transition: width 0.22s cubic-bezier(0.2, 0, 0, 1), opacity 0.18s;
+      overflow: hidden; z-index: 10;
+    }
+    .sidebar.left { border-right: 1px solid var(--outline); }
+    .sidebar.right { border-left: 1px solid var(--outline); }
+    .sidebar.collapsed { width: 0; border: none; opacity: 0; pointer-events: none; }
+
+    .tabs {
+      display: flex; padding: 10px 12px 0; gap: 4px;
+      border-bottom: 1px solid var(--outline); flex-shrink: 0;
+    }
+    .tab {
+      flex: 1; padding: 8px 6px 10px; text-align: center; font-size: 12.5px; font-weight: 500;
+      color: var(--text-muted); background: none; border: none; border-bottom: 2px solid transparent;
+      cursor: pointer; transition: color 0.15s, border-color 0.15s;
+    }
+    .tab:hover { color: var(--text); }
+    .tab.active { color: var(--primary); border-bottom-color: var(--primary); }
+
+    .panel-body { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 14px; min-width: 300px; }
+    .panel-section { display: none; flex-direction: column; gap: 12px; }
+    .panel-section.active { display: flex; }
+
+    .section-title { font-size: 12px; font-weight: 600; color: var(--text-muted); letter-spacing: 0.3px; text-transform: uppercase; }
+
+    .input, .select {
+      width: 100%; height: 36px; padding: 0 12px; border-radius: 10px;
+      border: 1px solid var(--outline); background: var(--bg); color: var(--text);
+      font-size: 13px; outline: none; transition: border-color 0.15s;
+    }
+    .input:focus, .select:focus { border-color: var(--primary); }
+    .select option { background: var(--surface); color: var(--text); }
+
+    .search-row { display: flex; gap: 6px; }
+    .chip-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip {
+      padding: 5px 11px; border-radius: 99px; font-size: 12px; font-weight: 500;
+      border: 1px solid var(--outline); background: var(--surface); color: var(--text-muted);
+      cursor: pointer; transition: all 0.15s;
+    }
+    .chip:hover { background: var(--surface-variant); color: var(--text); }
+    .chip.active { background: var(--primary-container); color: var(--on-primary-container); border-color: transparent; }
+
+    .model-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .model-card {
+      border: 1px solid var(--outline); border-radius: 12px; overflow: hidden;
+      background: var(--bg); cursor: pointer; transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s;
+      display: flex; flex-direction: column;
+    }
+    .model-card:hover { transform: translateY(-2px); border-color: var(--primary); box-shadow: var(--shadow); }
+    .model-thumb {
+      width: 100%; aspect-ratio: 4/3; object-fit: cover; background: var(--surface-variant);
+      display: flex; align-items: center; justify-content: center; font-size: 26px; color: var(--primary);
+    }
+    .model-name {
+      padding: 7px 8px; font-size: 12px; font-weight: 500; white-space: nowrap;
+      overflow: hidden; text-overflow: ellipsis;
+    }
+
+    .control-group { display: flex; flex-direction: column; gap: 6px; }
+    .control-row { display: flex; align-items: center; justify-content: space-between; font-size: 12.5px; }
+    .control-val { color: var(--text-muted); font-variant-numeric: tabular-nums; font-size: 12px; }
+    input[type="range"] { width: 100%; accent-color: var(--primary); cursor: pointer; }
+    input[type="color"] {
+      width: 34px; height: 26px; border: 1px solid var(--outline); border-radius: 6px;
+      background: none; cursor: pointer; padding: 2px;
+    }
+
+    .preset-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .preset-btn {
+      padding: 8px 6px; border-radius: 10px; border: 1px solid var(--outline);
+      background: var(--bg); color: var(--text); font-size: 12px; cursor: pointer;
+      transition: all 0.15s; text-align: center;
+    }
+    .preset-btn:hover { background: var(--surface-variant); border-color: var(--primary); }
+
+    .drop-zone {
+      border: 1.5px dashed var(--outline); border-radius: 14px; padding: 18px 12px;
+      text-align: center; background: var(--bg); cursor: pointer; transition: all 0.15s;
+    }
+    .drop-zone:hover { border-color: var(--primary); background: var(--surface-variant); }
+
+    /* Center Viewport */
+    .viewport-wrap { flex: 1; position: relative; min-width: 0; background: var(--canvas-bg); overflow: hidden; }
+    #canvas-container { width: 100%; height: 100%; display: block; }
+
+    .hud-bottom {
+      position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%);
+      display: flex; align-items: center; gap: 4px; padding: 5px 8px;
+      border-radius: 99px; background: var(--surface); border: 1px solid var(--outline);
+      box-shadow: var(--shadow); z-index: 5;
+    }
+    .hud-stats {
+      position: absolute; top: 14px; left: 14px;
+      padding: 6px 12px; border-radius: 10px; font-size: 12px; color: var(--text-muted);
+      background: var(--surface); border: 1px solid var(--outline); box-shadow: var(--shadow);
+      display: flex; gap: 12px; z-index: 5; pointer-events: none;
+    }
+    .hud-stats strong { color: var(--text); font-weight: 600; }
+
+    .loading-overlay {
+      position: absolute; inset: 0; background: rgba(15, 20, 30, 0.35);
+      backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center; z-index: 15;
+    }
+    .loading-overlay.show { display: flex; }
+    .loading-card {
+      background: var(--surface); color: var(--text); padding: 16px 24px; border-radius: 16px;
+      border: 1px solid var(--outline); box-shadow: var(--shadow);
+      display: flex; align-items: center; gap: 12px; font-size: 13.5px; font-weight: 500;
+    }
+    .spinner {
+      width: 20px; height: 20px; border: 2.5px solid var(--outline);
+      border-top-color: var(--primary); border-radius: 50%; animation: spin 0.75s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .drag-overlay {
+      position: absolute; inset: 12px; border-radius: 20px;
+      border: 2.5px dashed var(--primary); background: rgba(26, 115, 232, 0.12);
+      backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center;
+      font-size: 18px; font-weight: 600; color: var(--primary); z-index: 30; pointer-events: none;
+    }
+    .drag-overlay.show { display: flex; }
+
+    .toast {
+      position: fixed; bottom: 72px; left: 50%; transform: translateX(-50%) translateY(16px);
+      background: var(--text); color: var(--bg); padding: 9px 18px; border-radius: 99px;
+      font-size: 13px; font-weight: 500; opacity: 0; pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s; z-index: 50; box-shadow: var(--shadow);
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.45);
+      display: none; align-items: center; justify-content: center; z-index: 60;
+    }
+    .modal-backdrop.show { display: flex; }
+    .modal {
+      width: 440px; max-width: 92vw; background: var(--surface); border-radius: 20px;
+      border: 1px solid var(--outline); padding: 22px; box-shadow: var(--shadow);
+      display: flex; flex-direction: column; gap: 12px;
+    }
+    .modal h3 { font-size: 17px; }
+    .modal p { font-size: 13px; color: var(--text-muted); line-height: 1.6; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
+    .divider { height: 1px; background: var(--outline); margin: 2px 0; }
+  </style>
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://unpkg.com/three@0.168.0/build/three.module.js",
+      "three/addons/": "https://unpkg.com/three@0.168.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+<div class="app">
+  <!-- Top Bar -->
+  <header class="topbar">
+    <div class="brand">
+      <button class="btn icon-only" id="btnToggleLeft" title="折叠/展开左侧面板">☰</button>
+      <svg width="28" height="28" viewBox="0 0 64 64" aria-label="Kemo Logo">
+        <rect x="4" y="4" width="56" height="56" rx="14" fill="var(--primary)"/>
+        <polygon points="32,14 48,23 32,32 16,23" fill="#ffffff"/>
+        <polygon points="16,23 32,32 32,50 16,41" fill="#d2e3fc"/>
+        <polygon points="48,23 48,41 32,50 32,32" fill="#8ab4f8"/>
+      </svg>
+      <span>Kemo3D</span>
+      <span class="brand-badge">Studio v1.0</span>
+    </div>
+
+    <div class="top-center">
+      <button class="btn tonal" id="btnImportTrigger">导入本地模型</button>
+      <input type="file" id="fileInput" accept=".glb,.gltf,.obj,.stl,.svg" hidden />
+      <button class="btn tonal" id="btnExportPNG">导出 PNG</button>
+      <button class="btn primary" id="btnExportGLB">导出 GLB</button>
+    </div>
+
+    <div class="top-right">
+      <div class="theme-dots" title="切换四套主题方案">
+        <button class="dot active" data-set-theme="sky" style="background:#1a73e8" title="晴空蓝"></button>
+        <button class="dot" data-set-theme="sage" style="background:#1e7e4f" title="鼠尾草绿"></button>
+        <button class="dot" data-set-theme="terracotta" style="background:#b8532a" title="暖陶砂"></button>
+        <button class="dot" data-set-theme="night" style="background:#1f2937" title="深空夜"></button>
+      </div>
+      <button class="btn icon-only" id="btnAbout" title="关于与开源致谢">ⓘ</button>
+      <button class="btn icon-only" id="btnToggleRight" title="折叠/展开右侧面板">⚙</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- Left Sidebar -->
+    <aside class="sidebar left" id="leftSidebar">
+      <div class="tabs">
+        <button class="tab active" data-left-tab="library">模型库</button>
+        <button class="tab" data-left-tab="create">本地生成</button>
+        <button class="tab" data-left-tab="local">导入</button>
+      </div>
+
+      <div class="panel-body">
+        <!-- Tab: Library -->
+        <div class="panel-section active" id="tab-library">
+          <div class="section-title">离线精选模型（秒开）</div>
+          <div class="model-grid" id="offlineGrid"></div>
+
+          <div class="divider"></div>
+          <div class="section-title">Poly Haven 免费库 (CC0)</div>
+          <div class="search-row">
+            <input class="input" id="phSearch" placeholder="搜索英文关键词，如 chair / lamp" />
+            <button class="btn tonal" id="btnPhSearch">搜索</button>
+          </div>
+          <div class="chip-row" id="phCats">
+            <button class="chip active" data-cat="all">全部</button>
+            <button class="chip" data-cat="furniture">家具</button>
+            <button class="chip" data-cat="props">道具</button>
+            <button class="chip" data-cat="nature">植物</button>
+            <button class="chip" data-cat="electronics">电子</button>
+          </div>
+          <div class="model-grid" id="phGrid"></div>
+          <div style="font-size:11px; color:var(--text-muted); text-align:center;">
+            在线资源由 Poly Haven (CC0) 提供
+          </div>
+        </div>
+
+        <!-- Tab: Create -->
+        <div class="panel-section" id="tab-create">
+          <div class="section-title">3D 立体字生成</div>
+          <input class="input" id="txt3dInput" value="KEMO" maxlength="16" placeholder="输入英文字母或数字" />
+          <div class="control-group">
+            <div class="control-row"><span>挤出厚度</span><span class="control-val" id="valTxtDepth">0.35</span></div>
+            <input type="range" id="rngTxtDepth" min="0.08" max="1.0" step="0.02" value="0.35" />
+          </div>
+          <button class="btn primary" id="btnGenText">生成 3D 立体字</button>
+
+          <div class="divider"></div>
+          <div class="section-title">SVG 矢量转 3D 标志</div>
+          <div class="drop-zone" id="svgDropZone">
+            <div style="font-size:13px; font-weight:500;">点击选择 .svg 文件</div>
+            <div style="font-size:11.5px; color:var(--text-muted); margin-top:4px;">自动修正翻转、居中归一化并圆润倒角</div>
+          </div>
+          <input type="file" id="svgInput" accept=".svg" hidden />
+
+          <div class="divider"></div>
+          <div class="section-title">参数化抽象雕塑</div>
+          <div class="control-group">
+            <div class="control-row"><span>缠绕参数 P</span><span class="control-val" id="valKnotP">3</span></div>
+            <input type="range" id="rngKnotP" min="1" max="8" step="1" value="3" />
+          </div>
+          <div class="control-group">
+            <div class="control-row"><span>缠绕参数 Q</span><span class="control-val" id="valKnotQ">4</span></div>
+            <input type="range" id="rngKnotQ" min="1" max="9" step="1" value="4" />
+          </div>
+          <div class="control-group">
+            <div class="control-row"><span>管径粗细</span><span class="control-val" id="valKnotTube">0.26</span></div>
+            <input type="range" id="rngKnotTube" min="0.08" max="0.45" step="0.01" value="0.26" />
+          </div>
+          <button class="btn tonal" id="btnGenSculpture">更新参数雕塑</button>
+        </div>
+
+        <!-- Tab: Local -->
+        <div class="panel-section" id="tab-local">
+          <div class="section-title">本地模型导入</div>
+          <div class="drop-zone" id="localDropZone">
+            <div style="font-size:14px; font-weight:600;">拖入或点击选择 3D 文件</div>
+            <div style="font-size:12px; color:var(--text-muted); margin-top:6px;">
+              支持 .glb / .gltf / .obj / .stl / .svg
+            </div>
+          </div>
+          <div style="font-size:12px; color:var(--text-muted); line-height:1.6;">
+            所有本地模型均在设备内存与显卡中纯本地渲染，不上传任何外部服务器。
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Center 3D Viewport -->
+    <section class="viewport-wrap" id="viewportWrap">
+      <div id="canvas-container"></div>
+
+      <div class="hud-stats">
+        <span>模型: <strong id="statName">Kemo 棱镜雕塑</strong></span>
+        <span>三角面: <strong id="statTris">0</strong></span>
+      </div>
+
+      <div class="hud-bottom">
+        <button class="btn" id="btnAutoRotate" title="快捷键: Space">⟳ 自动旋转</button>
+        <button class="btn" id="btnWireframe" title="快捷键: W">▦ 线框</button>
+        <button class="btn" id="btnGrid" title="显示/隐藏网格">⊞ 网格</button>
+        <button class="btn" id="btnResetCam" title="快捷键: R">◎ 重置视角</button>
+      </div>
+
+      <div class="loading-overlay" id="loadingOverlay">
+        <div class="loading-card">
+          <div class="spinner"></div>
+          <span id="loadingText">正在加载 3D 模型...</span>
+        </div>
+      </div>
+
+      <div class="drag-overlay" id="dragOverlay">释放鼠标以导入 3D 模型 / SVG</div>
+    </section>
+
+    <!-- Right Sidebar -->
+    <aside class="sidebar right" id="rightSidebar">
+      <div class="tabs">
+        <button class="tab active" data-right-tab="material">材质</button>
+        <button class="tab" data-right-tab="lighting">布光</button>
+        <button class="tab" data-right-tab="export">出图</button>
+      </div>
+
+      <div class="panel-body">
+        <!-- Tab: Material -->
+        <div class="panel-section active" id="tab-material">
+          <div class="section-title">PBR 质感预设</div>
+          <div class="preset-grid">
+            <button class="preset-btn" data-mat="ceramic">磨砂陶瓷</button>
+            <button class="preset-btn" data-mat="chrome">镜面镀铬</button>
+            <button class="preset-btn" data-mat="gold">拉丝鎏金</button>
+            <button class="preset-btn" data-mat="glass">通透玻璃</button>
+            <button class="preset-btn" data-mat="matte">极简哑光</button>
+            <button class="preset-btn" data-mat="neon">赛博微光</button>
+          </div>
+
+          <div class="divider"></div>
+          <div class="control-row">
+            <span>覆盖材质颜色</span>
+            <input type="color" id="colMat" value="#4285f4" />
+          </div>
+          <div class="control-group">
+            <div class="control-row"><span>金属度 Metalness</span><span class="control-val" id="valMetal">0.25</span></div>
+            <input type="range" id="rngMetal" min="0" max="1" step="0.01" value="0.25" />
+          </div>
+          <div class="control-group">
+            <div class="control-row"><span>粗糙度 Roughness</span><span class="control-val" id="valRough">0.28</span></div>
+            <input type="range" id="rngRough" min="0" max="1" step="0.01" value="0.28" />
+          </div>
+          <div class="control-group">
+            <div class="control-row"><span>透明度 Opacity</span><span class="control-val" id="valOpacity">1.00</span></div>
+            <input type="range" id="rngOpacity" min="0.1" max="1" step="0.01" value="1" />
+          </div>
+          <button class="btn tonal" id="btnApplyMat">应用到当前模型</button>
+        </div>
+
+        <!-- Tab: Lighting -->
+        <div class="panel-section" id="tab-lighting">
+          <div class="section-title">摄影棚布光方案</div>
+          <div class="preset-grid">
+            <button class="preset-btn" data-light="studio">摄影棚白</button>
+            <button class="preset-btn" data-light="sunset">暖调日落</button>
+            <button class="preset-btn" data-light="cyber">冷调赛博</button>
+            <button class="preset-btn" data-light="soft">柔光画廊</button>
+            <button class="preset-btn" data-light="dramatic">高反差光</button>
+          </div>
+          <div class="divider"></div>
+          <div class="control-group">
+            <div class="control-row"><span>主光强度</span><span class="control-val" id="valKeyInt">2.4</span></div>
+            <input type="range" id="rngKeyInt" min="0" max="6" step="0.1" value="2.4" />
+          </div>
+          <div class="control-group">
+            <div class="control-row"><span>环境光强度</span><span class="control-val" id="valAmbInt">0.9</span></div>
+            <input type="range" id="rngAmbInt" min="0" max="3" step="0.05" value="0.9" />
+          </div>
+          <div class="control-group">
+            <div class="control-row"><span>曝光度 Exposure</span><span class="control-val" id="valExp">1.05</span></div>
+            <input type="range" id="rngExp" min="0.4" max="2.2" step="0.05" value="1.05" />
+          </div>
+        </div>
+
+        <!-- Tab: Export -->
+        <div class="panel-section" id="tab-export">
+          <div class="section-title">高清渲染图导出</div>
+          <div class="control-group">
+            <span style="font-size:12.5px;">输出分辨率倍率</span>
+            <select class="select" id="selPngScale">
+              <option value="1">1x 标准视图</option>
+              <option value="2" selected>2x 高清 Retina</option>
+              <option value="3">3x 超清海报级</option>
+            </select>
+          </div>
+          <label class="control-row" style="cursor:pointer;">
+            <span>导出透明背景 (PNG Alpha)</span>
+            <input type="checkbox" id="chkTransparent" checked />
+          </label>
+          <button class="btn primary" id="btnExportPNGPanel">立即渲染并保存 PNG</button>
+
+          <div class="divider"></div>
+          <div class="section-title">3D 资产导出</div>
+          <button class="btn tonal" id="btnExportGLBPanel">导出标准 .glb 模型</button>
+        </div>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="modal-backdrop" id="aboutModal">
+  <div class="modal">
+    <h3>关于 Kemo3D</h3>
+    <p>
+      <strong>Kemo3D</strong> 是一款纯本地运行、极简 Google Material Design 3 风格的 3D 模型检视、参数生成与渲染出图工坊。
+    </p>
+    <p>
+      <strong>开源致谢：</strong><br/>
+      • 3D 渲染引擎：Three.js (MIT License)<br/>
+      • 免费在线模型库：Poly Haven API (CC0 Public Domain)<br/>
+      • 桌面壳封装：Tauri v2 (MIT / Apache-2.0)
+    </p>
+    <div class="modal-actions">
+      <button class="btn primary" id="btnCloseAbout">知道了</button>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
+import { STLLoader } from 'three/addons/loaders/STLLoader.js';
+import { SVGLoader } from 'three/addons/loaders/SVGLoader.js';
+import { FontLoader } from 'three/addons/loaders/FontLoader.js';
+import { TextGeometry } from 'three/addons/geometries/TextGeometry.js';
+import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+// ---------- State ----------
+const container = document.getElementById('canvas-container');
+const viewportWrap = document.getElementById('viewportWrap');
+let currentModel = null;
+let wireframeEnabled = false;
+let autoRotate = false;
+let gridVisible = true;
+let cachedFont = null;
+let phAssetsCache = null;
+
+// ---------- Three.js Core Setup ----------
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(42, 1, 0.05, 500);
+camera.position.set(3.4, 2.4, 4.2);
+
+const renderer = new THREE.WebGLRenderer({
+  antialias: true,
+  alpha: true,
+  preserveDrawingBuffer: true,
+  powerPreference: 'high-performance'
+});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+container.appendChild(renderer.domElement);
+
+const pmrem = new THREE.PMREMGenerator(renderer);
+const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environment = envTex;
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.06;
+controls.minDistance = 0.6;
+controls.maxDistance = 40;
+
+// Lights
+const ambLight = new THREE.AmbientLight(0xffffff, 0.9);
+scene.add(ambLight);
+
+const keyLight = new THREE.DirectionalLight(0xffffff, 2.4);
+keyLight.position.set(5, 8, 6);
+keyLight.castShadow = true;
+keyLight.shadow.mapSize.set(2048, 2048);
+scene.add(keyLight);
+
+const fillLight = new THREE.DirectionalLight(0xbcd8ff, 1.0);
+fillLight.position.set(-6, 4, -4);
+scene.add(fillLight);
+
+const rimLight = new THREE.DirectionalLight(0xffe0c2, 0.8);
+rimLight.position.set(0, 5, -7);
+scene.add(rimLight);
+
+// Grid & Shadow Catcher
+let gridHelper = new THREE.GridHelper(12, 24, 0xb7c8e0, 0xd8e2f0);
+scene.add(gridHelper);
+
+const shadowPlane = new THREE.Mesh(
+  new THREE.PlaneGeometry(24, 24),
+  new THREE.ShadowMaterial({ opacity: 0.14 })
+);
+shadowPlane.rotation.x = -Math.PI / 2;
+shadowPlane.position.y = -0.002;
+shadowPlane.receiveShadow = true;
+scene.add(shadowPlane);
+
+// ---------- ResizeObserver (Fixes sidebar collapse & Tauri window resize distortion) ----------
+function syncViewportSize() {
+  const w = Math.max(1, viewportWrap.clientWidth);
+  const h = Math.max(1, viewportWrap.clientHeight);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  renderer.setSize(w, h, false);
+}
+const resizeObs = new ResizeObserver(() => syncViewportSize());
+resizeObs.observe(viewportWrap);
+syncViewportSize();
+
+// ---------- Helpers ----------
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(el._timer);
+  el._timer = setTimeout(() => el.classList.remove('show'), 2600);
+}
+
+function setLoading(show, text = '正在加载 3D 模型...') {
+  document.getElementById('loadingText').textContent = text;
+  document.getElementById('loadingOverlay').classList.toggle('show', show);
+}
+
+// Strict GPU Resource Disposal (Fixes memory leaks when switching models)
+function disposeObject3D(root) {
+  if (!root) return;
+  root.traverse((obj) => {
+    if (obj.geometry) obj.geometry.dispose();
+    if (obj.material) {
+      const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+      mats.forEach((m) => {
+        for (const key of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap', 'alphaMap']) {
+          if (m[key]) m[key].dispose();
+        }
+        m.dispose();
+      });
+    }
+  });
+}
+
+function setSceneModel(obj, label) {
+  if (currentModel) {
+    scene.remove(currentModel);
+    disposeObject3D(currentModel);
+  }
+  const wrapper = new THREE.Group();
+  wrapper.name = label || 'KemoModel';
+  wrapper.add(obj);
+
+  // Normalize scale and ground model cleanly
+  const box = new THREE.Box3().setFromObject(obj);
+  const size = new THREE.Vector3();
+  const center = new THREE.Vector3();
+  box.getSize(size);
+  box.getCenter(center);
+
+  const maxDim = Math.max(size.x, size.y, size.z, 0.001);
+  const targetSize = 2.4;
+  const scale = targetSize / maxDim;
+  obj.scale.multiplyScalar(scale);
+
+  // Recompute after scaling
+  const box2 = new THREE.Box3().setFromObject(obj);
+  const center2 = new THREE.Vector3();
+  box2.getCenter(center2);
+  obj.position.x -= center2.x;
+  obj.position.z -= center2.z;
+  obj.position.y -= box2.min.y;
+
+  let tris = 0;
+  wrapper.traverse((child) => {
+    if (child.isMesh) {
+      child.castShadow = true;
+      child.receiveShadow = true;
+      if (child.material) {
+        const mats = Array.isArray(child.material) ? child.material : [child.material];
+        mats.forEach((m) => { m.wireframe = wireframeEnabled; });
+      }
+      const geom = child.geometry;
+      if (geom) {
+        tris += geom.index ? geom.index.count / 3 : (geom.attributes.position ? geom.attributes.position.count / 3 : 0);
+      }
+    }
+  });
+
+  scene.add(wrapper);
+  currentModel = wrapper;
+  document.getElementById('statName').textContent = label || '未命名模型';
+  document.getElementById('statTris').textContent = Math.round(tris).toLocaleString();
+  resetCamera();
+}
+
+function resetCamera() {
+  camera.position.set(3.4, 2.3, 4.1);
+  controls.target.set(0, 1.0, 0);
+  controls.update();
+}
+
+// ---------- Theme Sync (CSS + 3D Grid + LocalStorage) ----------
+function applyTheme(theme) {
+  document.documentElement.setAttribute('data-theme', theme);
+  localStorage.setItem('kemo3d-theme', theme);
+  document.querySelectorAll('.dot').forEach((d) => {
+    d.classList.toggle('active', d.dataset.setTheme === theme);
+  });
+  const styles = getComputedStyle(document.documentElement);
+  const cMain = styles.getPropertyValue('--grid-main').trim();
+  const cSub = styles.getPropertyValue('--grid-sub').trim();
+  scene.remove(gridHelper);
+  gridHelper.geometry.dispose();
+  gridHelper.material.dispose();
+  gridHelper = new THREE.GridHelper(12, 24, new THREE.Color(cMain), new THREE.Color(cSub));
+  gridHelper.visible = gridVisible;
+  scene.add(gridHelper);
+}
+
+document.querySelectorAll('.dot').forEach((d) => {
+  d.addEventListener('click', () => applyTheme(d.dataset.setTheme));
+});
+applyTheme(localStorage.getItem('kemo3d-theme') || 'sky');
+
+// ---------- Built-in Offline Models ----------
+const offlinePresets = [
+  {
+    id: 'prism', name: 'Kemo 棱镜雕塑', icon: '❖',
+    build: () => {
+      const mat = new THREE.MeshStandardMaterial({ color: 0x1a73e8, metalness: 0.25, roughness: 0.22 });
+      return new THREE.Mesh(new THREE.TorusKnotGeometry(1, 0.28, 180, 32, 3, 4), mat);
+    }
+  },
+  {
+    id: 'gem', name: '多面体宝石', icon: '◆',
+    build: () => {
+      const mat = new THREE.MeshPhysicalMaterial({ color: 0x00bfa5, metalness: 0.1, roughness: 0.08, transmission: 0.55, thickness: 1.2 });
+      return new THREE.Mesh(new THREE.IcosahedronGeometry(1.2, 0), mat);
+    }
+  },
+  {
+    id: 'rings', name: '轨道星环', icon: '◎',
+    build: () => {
+      const grp = new THREE.Group();
+      const core = new THREE.Mesh(new THREE.SphereGeometry(0.65, 48, 48), new THREE.MeshStandardMaterial({ color: 0xe8710a, metalness: 0.75, roughness: 0.22 }));
+      const r1 = new THREE.Mesh(new THREE.TorusGeometry(1.15, 0.07, 24, 96), new THREE.MeshStandardMaterial({ color: 0xd2e3fc, metalness: 0.85, roughness: 0.18 }));
+      r1.rotation.x = Math.PI / 3;
+      const r2 = r1.clone();
+      r2.rotation.y = Math.PI / 2.4;
+      grp.add(core, r1, r2);
+      return grp;
+    }
+  },
+  {
+    id: 'arch', name: '极简建筑拱门', icon: '⋂',
+    build: () => {
+      const grp = new THREE.Group();
+      const mat = new THREE.MeshStandardMaterial({ color: 0xe6ddd5, metalness: 0.05, roughness: 0.65 });
+      const base = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.25, 1.6), mat);
+      const colL = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 1.5, 32), mat);
+      colL.position.set(-0.7, 0.85, 0);
+      const colR = colL.clone();
+      colR.position.x = 0.7;
+      const arch = new THREE.Mesh(new THREE.TorusGeometry(0.7, 0.22, 24, 48, Math.PI), mat);
+      arch.position.set(0, 1.6, 0);
+      grp.add(base, colL, colR, arch);
+      return grp;
+    }
+  }
+];
+
+const offlineGrid = document.getElementById('offlineGrid');
+offlinePresets.forEach((p) => {
+  const card = document.createElement('div');
+  card.className = 'model-card';
+  card.innerHTML = `<div class="model-thumb">${p.icon}</div><div class="model-name">${p.name}</div>`;
+  card.addEventListener('click', () => {
+    setSceneModel(p.build(), p.name);
+    showToast(`已加载：${p.name}`);
+  });
+  offlineGrid.appendChild(card);
+});
+setSceneModel(offlinePresets[0].build(), offlinePresets[0].name);
+
+// ---------- Poly Haven Free CC0 Library (with Relative Texture URL Resolver) ----------
+async function fetchPolyHavenList() {
+  if (phAssetsCache) return phAssetsCache;
+  const res = await fetch('https://api.polyhaven.com/assets?t=models');
+  if (!res.ok) throw new Error('无法连接 Poly Haven API');
+  const data = await res.json();
+  phAssetsCache = Object.entries(data).map(([id, info]) => ({
+    id,
+    name: info.name || id,
+    categories: info.categories || [],
+    tags: info.tags || [],
+    thumb: `https://cdn.polyhaven.com/asset_img/thumbs/${id}.png?width=256&height=192`
+  }));
+  return phAssetsCache;
+}
+
+async function renderPolyHaven(cat = 'all', keyword = '') {
+  const grid = document.getElementById('phGrid');
+  grid.innerHTML = '<div style="grid-column:1/-1; font-size:12px; color:var(--text-muted); padding:10px 0;">正在拉取 Poly Haven 免费模型...</div>';
+  try {
+    const list = await fetchPolyHavenList();
+    const q = keyword.trim().toLowerCase();
+    const filtered = list.filter((item) => {
+      const catMatch = cat === 'all' || item.categories.includes(cat);
+      const kwMatch = !q || item.name.toLowerCase().includes(q) || item.id.toLowerCase().includes(q) || item.tags.some(t => t.toLowerCase().includes(q));
+      return catMatch && kwMatch;
+    }).slice(0, 24);
+
+    if (!filtered.length) {
+      grid.innerHTML = '<div style="grid-column:1/-1; font-size:12px; color:var(--text-muted); padding:10px 0;">未找到匹配模型，试试其他英文关键词。</div>';
+      return;
+    }
+    grid.innerHTML = '';
+    filtered.forEach((item) => {
+      const card = document.createElement('div');
+      card.className = 'model-card';
+      card.innerHTML = `<img class="model-thumb" loading="lazy" src="${item.thumb}" alt="${item.name}" /><div class="model-name" title="${item.name}">${item.name}</div>`;
+      card.addEventListener('click', () => loadPolyHavenModel(item));
+      grid.appendChild(card);
+    });
+  } catch (err) {
+    grid.innerHTML = '<div style="grid-column:1/-1; font-size:12px; color:var(--danger); padding:10px 0;">在线库暂时不可用，请检查网络或使用上方离线模型。</div>';
+  }
+}
+
+async function loadPolyHavenModel(item) {
+  setLoading(true, `正在下载 ${item.name} (1K GLTF)...`);
+  try {
+    const res = await fetch(`https://api.polyhaven.com/files/${item.id}`);
+    const files = await res.json();
+    const gltfPack = files?.gltf?.['1k']?.gltf || files?.gltf?.['2k']?.gltf;
+    if (!gltfPack || !gltfPack.url) throw new Error('该模型暂无 GLTF 格式');
+
+    // Fix relative texture & bin paths via LoadingManager
+    const includeMap = gltfPack.include || {};
+    const manager = new THREE.LoadingManager();
+    manager.setURLModifier((url) => {
+      for (const [relPath, meta] of Object.entries(includeMap)) {
+        if (url.endsWith(relPath) || url.endsWith(relPath.split('/').pop())) {
+          return meta.url;
+        }
+      }
+      return url;
+    });
+
+    const loader = new GLTFLoader(manager);
+    loader.setCrossOrigin('anonymous');
+    const gltf = await loader.loadAsync(gltfPack.url);
+    setSceneModel(gltf.scene, item.name);
+    showToast(`已加载 Poly Haven 模型：${item.name}`);
+  } catch (e) {
+    console.error(e);
+    showToast(`加载失败：${e.message || '网络超时'}`);
+  } finally {
+    setLoading(false);
+  }
+}
+
+let activeCat = 'all';
+document.querySelectorAll('#phCats .chip').forEach((chip) => {
+  chip.addEventListener('click', () => {
+    document.querySelectorAll('#phCats .chip').forEach(c => c.classList.remove('active'));
+    chip.classList.add('active');
+    activeCat = chip.dataset.cat;
+    renderPolyHaven(activeCat, document.getElementById('phSearch').value);
+  });
+});
+document.getElementById('btnPhSearch').addEventListener('click', () => {
+  renderPolyHaven(activeCat, document.getElementById('phSearch').value);
+});
+document.getElementById('phSearch').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') renderPolyHaven(activeCat, e.target.value);
+});
+renderPolyHaven();
+
+// ---------- Local 3D Generators (Text / SVG / Sculpture) ----------
+document.getElementById('rngTxtDepth').addEventListener('input', (e) => {
+  document.getElementById('valTxtDepth').textContent = Number(e.target.value).toFixed(2);
+});
+
+document.getElementById('btnGenText').addEventListener('click', async () => {
+  const txt = document.getElementById('txt3dInput').value.trim();
+  if (!txt) { showToast('请输入至少一个字符'); return; }
+  setLoading(true, '正在生成 3D 立体字...');
+  try {
+    if (!cachedFont) {
+      const fl = new FontLoader();
+      cachedFont = await fl.loadAsync('https://unpkg.com/three@0.168.0/examples/fonts/helvetiker_bold.typeface.json');
+    }
+    const depth = parseFloat(document.getElementById('rngTxtDepth').value);
+    const geom = new TextGeometry(txt, {
+      font: cachedFont,
+      size: 1.0,
+      depth: depth,
+      curveSegments: 16,
+      bevelEnabled: true,
+      bevelThickness: 0.04,
+      bevelSize: 0.03,
+      bevelSegments: 5
+    });
+    geom.center();
+    const mat = new THREE.MeshStandardMaterial({
+      color: document.getElementById('colMat').value,
+      metalness: parseFloat(document.getElementById('rngMetal').value),
+      roughness: parseFloat(document.getElementById('rngRough').value)
+    });
+    setSceneModel(new THREE.Mesh(geom, mat), `3D 文字: ${txt}`);
+    showToast(`已生成 3D 立体字「${txt}」`);
+  } catch (e) {
+    showToast('字体加载失败，请确认网络连接');
+  } finally {
+    setLoading(false);
+  }
+});
+
+// SVG -> 3D (Fixes Y-axis inversion & huge pixel scale)
+function loadSVGText(svgString, filename) {
+  try {
+    const loader = new SVGLoader();
+    const data = loader.parse(svgString);
+    const group = new THREE.Group();
+    data.paths.forEach((path) => {
+      const fillColor = path.userData?.style?.fill;
+      const color = (fillColor && fillColor !== 'none') ? new THREE.Color(fillColor) : new THREE.Color(0x1a73e8);
+      const shapes = SVGLoader.createShapes(path);
+      shapes.forEach((shape) => {
+        const geom = new THREE.ExtrudeGeometry(shape, {
+          depth: 12,
+          bevelEnabled: true,
+          bevelThickness: 1.5,
+          bevelSize: 1.0,
+          bevelSegments: 4
+        });
+        const mat = new THREE.MeshStandardMaterial({ color, metalness: 0.25, roughness: 0.3 });
+        group.add(new THREE.Mesh(geom, mat));
+      });
+    });
+    if (!group.children.length) {
+      showToast('未在 SVG 中检测到可挤出的填充路径');
+      return;
+    }
+    group.scale.y = -1; // Flip SVG Y axis to Three.js Y-up
+    setSceneModel(group, `SVG 3D: ${filename}`);
+    showToast(`已将 ${filename} 转换为 3D 模型`);
+  } catch (err) {
+    showToast('SVG 解析失败，请检查文件格式');
+  }
+}
+
+document.getElementById('svgDropZone').addEventListener('click', () => document.getElementById('svgInput').click());
+document.getElementById('svgInput').addEventListener('change', (e) => {
+  const f = e.target.files[0];
+  if (!f) return;
+  const reader = new FileReader();
+  reader.onload = () => loadSVGText(reader.result, f.name);
+  reader.readAsText(f);
+  e.target.value = '';
+});
+
+// Procedural Sculpture
+function updateSculpture() {
+  const p = parseInt(document.getElementById('rngKnotP').value, 10);
+  const q = parseInt(document.getElementById('rngKnotQ').value, 10);
+  const tube = parseFloat(document.getElementById('rngKnotTube').value);
+  document.getElementById('valKnotP').textContent = p;
+  document.getElementById('valKnotQ').textContent = q;
+  document.getElementById('valKnotTube').textContent = tube.toFixed(2);
+  const mat = new THREE.MeshStandardMaterial({
+    color: document.getElementById('colMat').value,
+    metalness: parseFloat(document.getElementById('rngMetal').value),
+    roughness: parseFloat(document.getElementById('rngRough').value)
+  });
+  setSceneModel(new THREE.Mesh(new THREE.TorusKnotGeometry(1, tube, 200, 32, p, q), mat), `参数雕塑 (${p}, ${q})`);
+}
+['rngKnotP', 'rngKnotQ', 'rngKnotTube'].forEach((id) => {
+  document.getElementById(id).addEventListener('input', () => {
+    document.getElementById('valKnotP').textContent = document.getElementById('rngKnotP').value;
+    document.getElementById('valKnotQ').textContent = document.getElementById('rngKnotQ').value;
+    document.getElementById('valKnotTube').textContent = Number(document.getElementById('rngKnotTube').value).toFixed(2);
+  });
+});
+document.getElementById('btnGenSculpture').addEventListener('click', updateSculpture);
+
+// ---------- Local File Import & Flicker-Free Drag-and-Drop ----------
+async function handleLocalFile(file) {
+  if (!file) return;
+  const ext = file.name.split('.').pop().toLowerCase();
+  if (ext === 'svg') {
+    const text = await file.text();
+    loadSVGText(text, file.name);
+    return;
+  }
+  setLoading(true, `正在解析 ${file.name}...`);
+  const url = URL.createObjectURL(file);
+  try {
+    if (ext === 'glb' || ext === 'gltf') {
+      const gltf = await new GLTFLoader().loadAsync(url);
+      setSceneModel(gltf.scene, file.name);
+    } else if (ext === 'obj') {
+      const obj = await new OBJLoader().loadAsync(url);
+      setSceneModel(obj, file.name);
+    } else if (ext === 'stl') {
+      const geom = await new STLLoader().loadAsync(url);
+      geom.computeVertexNormals();
+      const mesh = new THREE.Mesh(geom, new THREE.MeshStandardMaterial({ color: 0x4285f4, metalness: 0.2, roughness: 0.35 }));
+      setSceneModel(mesh, file.name);
+    } else {
+      showToast('不支持的文件格式，请导入 GLB/GLTF/OBJ/STL/SVG');
+      return;
+    }
+    showToast(`导入成功：${file.name}`);
+  } catch (err) {
+    console.error(err);
+    showToast('模型解析失败，请确认文件完整');
+  } finally {
+    URL.revokeObjectURL(url);
+    setLoading(false);
+  }
+}
+
+document.getElementById('btnImportTrigger').addEventListener('click', () => document.getElementById('fileInput').click());
+document.getElementById('localDropZone').addEventListener('click', () => document.getElementById('fileInput').click());
+document.getElementById('fileInput').addEventListener('change', (e) => {
+  handleLocalFile(e.target.files[0]);
+  e.target.value = '';
+});
+
+let dragCounter = 0;
+const dragOverlay = document.getElementById('dragOverlay');
+window.addEventListener('dragenter', (e) => { e.preventDefault(); dragCounter++; dragOverlay.classList.add('show'); });
+window.addEventListener('dragover', (e) => { e.preventDefault(); });
+window.addEventListener('dragleave', (e) => { e.preventDefault(); dragCounter = Math.max(0, dragCounter - 1); if (!dragCounter) dragOverlay.classList.remove('show'); });
+window.addEventListener('drop', (e) => {
+  e.preventDefault();
+  dragCounter = 0;
+  dragOverlay.classList.remove('show');
+  if (e.dataTransfer?.files?.length) handleLocalFile(e.dataTransfer.files[0]);
+});
+
+// ---------- Material & Lighting Controls ----------
+function applyMaterialOverride(customOpts) {
+  if (!currentModel) return;
+  const color = customOpts?.color ?? document.getElementById('colMat').value;
+  const metalness = customOpts?.metalness ?? parseFloat(document.getElementById('rngMetal').value);
+  const roughness = customOpts?.roughness ?? parseFloat(document.getElementById('rngRough').value);
+  const opacity = customOpts?.opacity ?? parseFloat(document.getElementById('rngOpacity').value);
+  const emissive = customOpts?.emissive ?? '#000000';
+
+  document.getElementById('colMat').value = color;
+  document.getElementById('rngMetal').value = metalness;
+  document.getElementById('valMetal').textContent = metalness.toFixed(2);
+  document.getElementById('rngRough').value = roughness;
+  document.getElementById('valRough').textContent = roughness.toFixed(2);
+  document.getElementById('rngOpacity').value = opacity;
+  document.getElementById('valOpacity').textContent = opacity.toFixed(2);
+
+  currentModel.traverse((child) => {
+    if (child.isMesh) {
+      if (child.material) {
+        const old = Array.isArray(child.material) ? child.material : [child.material];
+        old.forEach(m => m.dispose());
+      }
+      child.material = new THREE.MeshStandardMaterial({
+        color: new THREE.Color(color),
+        metalness,
+        roughness,
+        transparent: opacity < 0.99,
+        opacity,
+        emissive: new THREE.Color(emissive),
+        emissiveIntensity: emissive === '#000000' ? 0 : 0.45,
+        wireframe: wireframeEnabled
+      });
+    }
+  });
+}
+
+const matPresets = {
+  ceramic: { color: '#f1f3f4', metalness: 0.05, roughness: 0.22, opacity: 1.0 },
+  chrome:  { color: '#e8eaed', metalness: 0.98, roughness: 0.06, opacity: 1.0 },
+  gold:    { color: '#f4b400', metalness: 0.92, roughness: 0.24, opacity: 1.0 },
+  glass:   { color: '#8ab4f8', metalness: 0.10, roughness: 0.05, opacity: 0.45 },
+  matte:   { color: '#5f6368', metalness: 0.00, roughness: 0.85, opacity: 1.0 },
+  neon:    { color: '#00e5ff', metalness: 0.30, roughness: 0.20, opacity: 1.0, emissive: '#00b8d4' }
+};
+document.querySelectorAll('[data-mat]').forEach((b) => {
+  b.addEventListener('click', () => {
+    applyMaterialOverride(matPresets[b.dataset.mat]);
+    showToast(`已切换材质：${b.textContent}`);
+  });
+});
+['rngMetal', 'rngRough', 'rngOpacity'].forEach((id) => {
+  document.getElementById(id).addEventListener('input', () => {
+    document.getElementById('valMetal').textContent = Number(document.getElementById('rngMetal').value).toFixed(2);
+    document.getElementById('valRough').textContent = Number(document.getElementById('rngRough').value).toFixed(2);
+    document.getElementById('valOpacity').textContent = Number(document.getElementById('rngOpacity').value).toFixed(2);
+  });
+});
+document.getElementById('btnApplyMat').addEventListener('click', () => {
+  applyMaterialOverride();
+  showToast('已应用自定义材质');
+});
+
+const lightPresets = {
+  studio:   { key: [0xffffff, 2.4], fill: [0xd2e3fc, 1.0], rim: [0xfff2e0, 0.8], amb: 0.9 },
+  sunset:   { key: [0xff9e5e, 3.0], fill: [0x6b7fd7, 0.9], rim: [0xff5252, 1.2], amb: 0.7 },
+  cyber:    { key: [0x00e5ff, 2.8], fill: [0xd500f9, 1.6], rim: [0x1a73e8, 1.2], amb: 0.5 },
+  soft:     { key: [0xfffbf5, 1.6], fill: [0xeef3fb, 1.3], rim: [0xffffff, 0.6], amb: 1.3 },
+  dramatic: { key: [0xffffff, 4.2], fill: [0x263238, 0.3], rim: [0x8ab4f8, 1.8], amb: 0.25 }
+};
+document.querySelectorAll('[data-light]').forEach((b) => {
+  b.addEventListener('click', () => {
+    const p = lightPresets[b.dataset.light];
+    keyLight.color.setHex(p.key[0]); keyLight.intensity = p.key[1];
+    fillLight.color.setHex(p.fill[0]); fillLight.intensity = p.fill[1];
+    rimLight.color.setHex(p.rim[0]); rimLight.intensity = p.rim[1];
+    ambLight.intensity = p.amb;
+    document.getElementById('rngKeyInt').value = p.key[1];
+    document.getElementById('valKeyInt').textContent = p.key[1].toFixed(1);
+    document.getElementById('rngAmbInt').value = p.amb;
+    document.getElementById('valAmbInt').textContent = p.amb.toFixed(2);
+    showToast(`已切换布光：${b.textContent}`);
+  });
+});
+document.getElementById('rngKeyInt').addEventListener('input', (e) => {
+  keyLight.intensity = parseFloat(e.target.value);
+  document.getElementById('valKeyInt').textContent = keyLight.intensity.toFixed(1);
+});
+document.getElementById('rngAmbInt').addEventListener('input', (e) => {
+  ambLight.intensity = parseFloat(e.target.value);
+  document.getElementById('valAmbInt').textContent = ambLight.intensity.toFixed(2);
+});
+document.getElementById('rngExp').addEventListener('input', (e) => {
+  renderer.toneMappingExposure = parseFloat(e.target.value);
+  document.getElementById('valExp').textContent = renderer.toneMappingExposure.toFixed(2);
+});
+
+// ---------- High-Res PNG & Clean GLB Export ----------
+function exportPNG() {
+  const scale = parseInt(document.getElementById('selPngScale').value, 10) || 2;
+  const transparent = document.getElementById('chkTransparent').checked;
+  const prevGrid = gridHelper.visible;
+  const prevShadow = shadowPlane.visible;
+  const prevW = viewportWrap.clientWidth;
+  const prevH = viewportWrap.clientHeight;
+  const prevRatio = renderer.getPixelRatio();
+
+  gridHelper.visible = false;
+  shadowPlane.visible = !transparent;
+  if (!transparent) {
+    const bgHex = getComputedStyle(document.documentElement).getPropertyValue('--canvas-bg').trim();
+    renderer.setClearColor(new THREE.Color(bgHex), 1);
+  } else {
+    renderer.setClearColor(0x000000, 0);
+  }
+
+  renderer.setPixelRatio(1);
+  renderer.setSize(prevW * scale, prevH * scale, false);
+  renderer.render(scene, camera);
+
+  const dataUrl = renderer.domElement.toDataURL('image/png');
+  const a = document.createElement('a');
+  a.href = dataUrl;
+  a.download = `Kemo3D_${Date.now()}.png`;
+  a.click();
+
+  // Restore viewport cleanly
+  renderer.setClearColor(0x000000, 0);
+  renderer.setPixelRatio(prevRatio);
+  renderer.setSize(prevW, prevH, false);
+  gridHelper.visible = prevGrid;
+  shadowPlane.visible = prevShadow;
+  showToast(`已导出 ${scale}x ${transparent ? '透明底' : '带背景'} PNG`);
+}
+
+function exportGLB() {
+  if (!currentModel) { showToast('当前没有可导出的模型'); return; }
+  const exporter = new GLTFExporter();
+  exporter.parse(
+    currentModel,
+    (result) => {
+      const blob = new Blob([result], { type: 'model/gltf-binary' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Kemo3D_${Date.now()}.glb`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast('已导出标准 .glb 3D 模型');
+    },
+    (err) => { console.error(err); showToast('GLB 导出失败'); },
+    { binary: true }
+  );
+}
+
+document.getElementById('btnExportPNG').addEventListener('click', exportPNG);
+document.getElementById('btnExportPNGPanel').addEventListener('click', exportPNG);
+document.getElementById('btnExportGLB').addEventListener('click', exportGLB);
+document.getElementById('btnExportGLBPanel').addEventListener('click', exportGLB);
+
+// ---------- UI Tabs, Sidebars, HUD & Safe Keyboard Shortcuts ----------
+document.querySelectorAll('[data-left-tab]').forEach((tab) => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('[data-left-tab]').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    ['library', 'create', 'local'].forEach(id => {
+      document.getElementById(`tab-${id}`).classList.toggle('active', id === tab.dataset.leftTab);
+    });
+  });
+});
+document.querySelectorAll('[data-right-tab]').forEach((tab) => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('[data-right-tab]').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    ['material', 'lighting', 'export'].forEach(id => {
+      document.getElementById(`tab-${id}`).classList.toggle('active', id === tab.dataset.rightTab);
+    });
+  });
+});
+
+document.getElementById('btnToggleLeft').addEventListener('click', () => {
+  document.getElementById('leftSidebar').classList.toggle('collapsed');
+});
+document.getElementById('btnToggleRight').addEventListener('click', () => {
+  document.getElementById('rightSidebar').classList.toggle('collapsed');
+});
+
+function toggleAutoRotate() {
+  autoRotate = !autoRotate;
+  controls.autoRotate = autoRotate;
+  controls.autoRotateSpeed = 2.0;
+  document.getElementById('btnAutoRotate').classList.toggle('active', autoRotate);
+}
+function toggleWireframe() {
+  wireframeEnabled = !wireframeEnabled;
+  document.getElementById('btnWireframe').classList.toggle('active', wireframeEnabled);
+  if (currentModel) {
+    currentModel.traverse((c) => {
+      if (c.isMesh && c.material) {
+        const mats = Array.isArray(c.material) ? c.material : [c.material];
+        mats.forEach(m => { m.wireframe = wireframeEnabled; });
+      }
+    });
+  }
+}
+function toggleGrid() {
+  gridVisible = !gridVisible;
+  gridHelper.visible = gridVisible;
+  document.getElementById('btnGrid').classList.toggle('active', gridVisible);
+}
+document.getElementById('btnGrid').classList.add('active');
+document.getElementById('btnAutoRotate').addEventListener('click', toggleAutoRotate);
+document.getElementById('btnWireframe').addEventListener('click', toggleWireframe);
+document.getElementById('btnGrid').addEventListener('click', toggleGrid);
+document.getElementById('btnResetCam').addEventListener('click', resetCamera);
+
+// Safe keyboard shortcuts (ignore when typing in inputs)
+window.addEventListener('keydown', (e) => {
+  const tag = document.activeElement?.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+  if (e.code === 'Space') { e.preventDefault(); toggleAutoRotate(); }
+  else if (e.key === 'w' || e.key === 'W') toggleWireframe();
+  else if (e.key === 'r' || e.key === 'R') resetCamera();
+});
+
+document.getElementById('btnAbout').addEventListener('click', () => document.getElementById('aboutModal').classList.add('show'));
+document.getElementById('btnCloseAbout').addEventListener('click', () => document.getElementById('aboutModal').classList.remove('show'));
+document.getElementById('aboutModal').addEventListener('click', (e) => {
+  if (e.target.id === 'aboutModal') e.target.classList.remove('show');
+});
+
+// ---------- Render Loop ----------
+function animate() {
+  requestAnimationFrame(animate);
+  controls.update();
+  renderer.render(scene, camera);
+}
+animate();
+</script>
+</body>
+</html>
